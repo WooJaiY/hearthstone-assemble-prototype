@@ -39,11 +39,14 @@ button:disabled{cursor:default;opacity:.5}
 .avatar.ours{border-color:#6baaa2;background:radial-gradient(circle,#3c817b,#183230);color:#d2fff2}
 .avatar small{position:absolute;right:-5px;bottom:-4px;display:grid;place-items:center;width:24px;height:24px;border:1px solid #e29a79;border-radius:50%;background:#762e2c;color:#fff6da;font-size:11px}
 .battle-row{display:flex;align-items:center;gap:21px}
-.battle-row i{display:grid;place-items:center;width:59px;height:75px;border-radius:48% 48% 42% 42%;border:2px solid #b7825b;background:radial-gradient(circle at 50% 40%,#ab735a,#4d2e24);box-shadow:0 4px 10px #160e08a0;color:#f2c890;font:700 26px Georgia}
-.battle-row.ours i{border-color:#93b3a0;background:radial-gradient(circle at 50% 40%,#698e78,#28483d);color:#e1e7a0}
-.scenario{position:relative;z-index:1;padding:75px 18px 19px;text-align:center}
-.scenario h2,.selection h2{text-shadow:0 2px 6px #100907}
-.scenario > div{display:grid;justify-items:center;gap:7px;margin:142px auto 0}
+.battle-row :is(i,.ally-assemble){display:grid;place-items:center;width:59px;height:75px;border-radius:48% 48% 42% 42%;border:2px solid #b7825b;background:radial-gradient(circle at 50% 40%,#ab735a,#4d2e24);box-shadow:0 4px 10px #160e08a0;color:#f2c890;font:700 26px Georgia}
+.battle-row.ours .ally-assemble{border-color:#93b3a0;background:radial-gradient(circle at 50% 40%,#698e78,#28483d);color:#e1e7a0;padding:0}
+.ally-assemble:disabled{opacity:1;pointer-events:none}
+.ally-assemble:enabled{pointer-events:auto}
+.ally-assemble:enabled:is(:hover,:focus-visible){border-color:#e1e7a0;box-shadow:0 4px 10px #160e08a0,0 0 12px #e1e7a099}
+.board{position:absolute;inset:0;z-index:1;display:grid;place-items:center;pointer-events:none}
+.board .start-assembly{pointer-events:auto;min-width:112px;box-shadow:0 2px 8px #1a120ec0}
+.selection h2{text-shadow:0 2px 6px #100907}
 .selection{position:relative;padding:18px clamp(5px,2vw,24px) 17px;text-align:center}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(4px,3vw,28px);align-items:stretch;margin:10px auto 0;max-width:735px}
 .unit{
@@ -85,8 +88,9 @@ button:disabled{cursor:default;opacity:.5}
   text-shadow:0 2px 2px #160f0a;white-space:nowrap;
 }
 .unit-cost{top:0;left:3%;width:22%;height:18%}
-.stats .attack{bottom:2.1%;left:7%;width:19%;height:16%}
-.stats .health{bottom:1.2%;right:2.1%;width:20%;height:16%;padding-top:4%}
+.stats b{translate:-50% -50%;font-size:clamp(13px,13cqi,35px)}
+.stats .attack{top:89.1%;left:16.5%}
+.stats .health{top:90.6%;left:88.1%}
 .race{
   position:absolute;bottom:6.4%;inset-inline:25%;font-size:clamp(8px,4.8cqi,12px);
   font-weight:700;color:#fff5d9;text-shadow:0 1px 2px #1c140f;
@@ -135,7 +139,7 @@ td:last-child{min-width:155px}
 th{position:sticky;top:0;background:#30251c;white-space:nowrap}
 td button{border:0;padding:0;background:none;text-align:left;text-decoration:underline}
 @media(max-width:790px){.workbench{grid-template-columns:repeat(3,minmax(0,1fr))}.reroll{grid-column:3;grid-row:1}.reroll button{flex:auto}.workbench select{min-height:30px;font-size:11px}.stage,.arena{min-height:0}.arena{min-height:470px}}
-@media(max-width:490px){.stage{border-width:2px}.arena{min-height:425px}.scenario>div{margin-top:113px}.tabletop{grid-template-rows:58px 1fr 1fr 52px}.avatar{width:43px;height:43px}.battle-row i{width:43px;height:55px}}
+@media(max-width:490px){.stage{border-width:2px}.arena{min-height:425px}.tabletop{grid-template-rows:58px 1fr 1fr 52px}.avatar{width:43px;height:43px}.battle-row :is(i,.ally-assemble){width:43px;height:55px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 
@@ -147,7 +151,7 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
     radial-gradient(ellipse at 50% 41%,#5c3373 0%,#25193e 52%,#100e24 95%);
 }
 .stage:is([data-phase=select],[data-phase=assembling]) .arena::after{opacity:1}
-.selection,.scenario{z-index:1}
+.selection{z-index:1}
 .stage[data-phase=select] .unit{animation:deal .32s cubic-bezier(.18,.71,.24,1) both}
 .stage[data-phase=select] .unit[data-side="1"]{animation-delay:.05s}
 .stage[data-phase=select] .unit[data-side="0"]{animation-delay:.025s}
@@ -174,7 +178,6 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
   padding:clamp(12px,2vw,22px) 0 var(--selection-bottom);
 }
 .stage[data-phase=peek] .selection{visibility:hidden}
-.stage[data-phase=peek] .board{position:absolute;inset-inline:0}
 .selection h2{
   position:relative;isolation:isolate;display:inline-block;
   max-width:calc(100% - 52px);margin-inline:26px;
@@ -203,18 +206,35 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
   --effect-gap:4px;
   --card-foot:clamp(29px,4.4vw,56px);
 }
-.selection .cards::before{
-  content:"";position:absolute;z-index:-1;inset:4% 30% -53px;
-  border:1px solid #ac83c5;border-radius:18px;
-  background:linear-gradient(100deg,#422b56,#2b2040 50%,#422b56);
-  box-shadow:inset 0 0 0 4px #ae8ccc29,0 0 18px #110c2480;
+.assembly-rig{
+  position:absolute;z-index:-1;inset:4% 0 -48px;pointer-events:none;
+  filter:drop-shadow(0 4px 6px #0e0819) drop-shadow(0 0 12px #b166ec66);
 }
-.selection .cards::after{
-  content:"";position:absolute;z-index:-1;inset-inline:12%;
-  top:calc(var(--effect-top) + 12px);height:18px;
-  border-block:1px solid #a17cbe;
-  box-shadow:0 calc(var(--effect-row-size) + var(--extra-top,0px) + var(--effect-gap)) #714e8a;
-  background:#714e8a;
+.assembly-rig::before{
+  content:"";position:absolute;inset:0 29%;
+  clip-path:polygon(12% 0,28% 0,33% 7%,67% 7%,72% 0,88% 0,96% 8%,96% 32%,
+    100% 35%,100% 63%,96% 67%,96% 81%,100% 85%,100% 94%,93% 100%,68% 100%,
+    64% 96%,36% 96%,32% 100%,7% 100%,0 94%,0 85%,4% 81%,4% 67%,0 63%,
+    0 35%,4% 32%,4% 8%);
+  background:
+    repeating-linear-gradient(0deg,#e2a1f83b 0 1px,transparent 1px 21px) left 5% center / 7% 81% no-repeat,
+    repeating-linear-gradient(0deg,#e2a1f83b 0 1px,transparent 1px 21px) right 5% center / 7% 81% no-repeat,
+    linear-gradient(0deg,#764244 0%,#4d2c56 16%,transparent 34%),
+    linear-gradient(90deg,#542978,#ae69d4 5%,#583377 11%,#241730 16% 84%,#583377 89%,#ae69d4 95%,#542978);
+}
+.assembly-rig::after{
+  content:"";position:absolute;inset-inline:31%;bottom:1%;height:12%;
+  clip-path:polygon(6% 0,28% 0,34% 21%,66% 21%,72% 0,94% 0,100% 40%,96% 100%,4% 100%,0 40%);
+  background:linear-gradient(#b8798b,#682e53 28%,#3e2343 60%,#86564f);
+}
+.assembly-link{
+  position:absolute;inset-inline:12%;top:calc(var(--effect-top) - 2px);
+  height:clamp(9px,1.45vw,18px);
+  background:linear-gradient(#b77ade,#60318a 24%,#341b4f 46%,#7943a3 78%,#be80df);
+  border-block:1px solid #c692e666;
+}
+.assembly-link + .assembly-link{
+  top:calc(var(--effect-top) - 2px + var(--effect-row-size) + var(--extra-top,0px) + var(--effect-gap));
 }
 .unit-slots{
   grid-template-rows:calc(var(--effect-row-size) + var(--extra-top,0px)) calc(var(--effect-row-size) + var(--extra-bottom,0px));
@@ -233,8 +253,11 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
 .selection .illustration{height:calc(var(--effect-top) * 2.12)}
 .selection .unit[data-side] .illustration{height:calc((var(--effect-top) - var(--side-drop)) * 2.12)}
 .selection .unit-role{display:none}
-.selection .stats b{height:min(16%,var(--card-foot));bottom:0}
-.selection .unit[data-side] .stats b{height:min(16%,var(--card-foot) * .72)}
+.selection .unit[data-side]::before{
+  /* The frame image includes the badges. Keep the lower rim between them. */
+  mask:linear-gradient(#000,#000) top / 100% 76% no-repeat,
+    linear-gradient(#000,#000) bottom / 52% 25% no-repeat;
+}
 .selection .race{bottom:clamp(5px,1vw,12px)}
 .selection .unit.center{filter:drop-shadow(0 4px 8px #10091c) drop-shadow(0 0 10px #b993f8a6)}
 .selection .unit[data-side] .unit-cost{display:none}
@@ -315,7 +338,6 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
 .sidebar-pickers label{min-width:0;display:grid;gap:5px;font-size:12px;color:var(--muted)}
 .sidebar-pickers select{min-width:0;width:100%}
 .sidebar-pickers .reroll{grid-column:1 / -1}
-.scenario .start-assembly{margin-top:6px}
 @media(max-width:480px){
   .sidebar-pickers{grid-template-columns:1fr}
 }
@@ -347,7 +369,6 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
 .completed-cards .illustration{height:320px}
 .completed-cards .unit-heading{top:150px;height:35px}
 .completed-cards .unit-slots{inset:182px 10% auto 12%}
-.completed-cards .stats b{height:44px}
 .completed-cards .race{bottom:19px}
 .completed-cards .unit-slots .slot{grid-template-rows:auto;font-size:clamp(11px,5.75cqi,14px)}
 .completed-cards .slot-label{
@@ -369,21 +390,24 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
       <label>기본 비용<select id="mana"></select></label>
     </div>
     <div class="arena">
-      <div class="tabletop" aria-hidden="true">
-        <span class="avatar">✦<small>26</small></span>
-        <div class="battle-row"><i>✧</i><i>☾</i></div>
-        <div class="battle-row ours"><i>✥</i></div>
-        <span class="avatar ours">◆<small>19</small></span>
+      <div class="tabletop">
+        <span class="avatar" aria-hidden="true">✦<small>26</small></span>
+        <div class="battle-row" aria-hidden="true"><i>✧</i><i>☾</i></div>
+        <div class="battle-row ours">
+          <button type="button" class="ally-assemble" aria-label="아군 하수인으로 조합 시작" disabled>✥</button>
+        </div>
+        <span class="avatar ours" aria-hidden="true">◆<small>19</small></span>
       </div>
     <div class="selection">
       <h2>교체할 내용 1개 선택</h2>
       <div class="cards">
+        <div class="assembly-rig" aria-hidden="true"><i class="assembly-link"></i><i class="assembly-link"></i></div>
 <article class="unit" data-side="0">
   <div class="unit-role">보조 카드 A</div>
   <span class="unit-cost" aria-label="마나 비용"><b class="mana-gem"></b></span>
   <div class="illustration" aria-hidden="true"><img alt="" referrerpolicy="no-referrer"></div>
   <div class="unit-heading"><h3 class="unit-title"></h3></div>
-  <div class="stats"><b class="attack" aria-label="공격력"></b><span class="race" hidden></span><b class="health" aria-label="생명력"></b></div>
+  <div class="stats"><span class="race" hidden></span></div>
   <div class="unit-slots"><button class="slot pick" data-row="0" type="button"><span class="slot-label">발동 조건</span><span class="wording"></span></button><button class="slot pick" data-row="1" type="button"><span class="slot-label">효과</span><span class="wording"></span></button></div>
 </article>
 <article class="unit center" data-art="base">
@@ -399,16 +423,13 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
   <span class="unit-cost" aria-label="마나 비용"><b class="mana-gem"></b></span>
   <div class="illustration" aria-hidden="true"><img alt="" referrerpolicy="no-referrer"></div>
   <div class="unit-heading"><h3 class="unit-title"></h3></div>
-  <div class="stats"><b class="attack" aria-label="공격력"></b><span class="race" hidden></span><b class="health" aria-label="생명력"></b></div>
+  <div class="stats"><span class="race" hidden></span></div>
   <div class="unit-slots"><button class="slot pick" data-row="0" type="button"><span class="slot-label">발동 조건</span><span class="wording"></span></button><button class="slot pick" data-row="1" type="button"><span class="slot-label">효과</span><span class="wording"></span></button></div>
 </article>
 </div>
     </div>
-    <div class="scenario board" hidden>
-      <h2>전장</h2>
-      <div>
-        <button type="button" class="primary start-assembly">조합 시작</button>
-      </div>
+    <div class="board" hidden>
+      <button type="button" class="primary start-assembly">조합 시작</button>
     </div>
 
     <div class="controls assembly-controls" hidden>
@@ -1231,6 +1252,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const cardData = JSON.parse(document.querySelector('#card-data').textContent);
 const artBase = 'https://art.hearthstonejson.com/v1/256x/';
 const startButton = board.querySelector('.start-assembly');
+const alliedMinion = stage.querySelector('.ally-assemble');
 const sidebar = document.querySelector('#card-sidebar');
 const donorPickers = [document.querySelector('#donor-a'),document.querySelector('#donor-b')];
 const randomBase = document.querySelector('#random-base');
@@ -1309,12 +1331,14 @@ function draw(pool, num) {
 function paintUnit(unit,card) {
   unit.querySelector('.unit-title').textContent = card.name;
   unit.querySelector('.mana-gem').textContent = card.cost;
-  const values = unit.querySelectorAll('.stats b');
-  values[0].hidden = values[1].hidden = Boolean(donorTypes[card.type]);
-  values[0].textContent = card.atk;
-  values[0].setAttribute('aria-label','공격력 '+card.atk);
-  values[1].textContent = card.hp;
-  values[1].setAttribute('aria-label','생명력 '+card.hp);
+  if (!unit.hasAttribute('data-side')) {
+    const attack = unit.querySelector('.attack');
+    const health = unit.querySelector('.health');
+    attack.textContent = card.atk;
+    attack.setAttribute('aria-label','공격력 '+card.atk);
+    health.textContent = card.hp;
+    health.setAttribute('aria-label','생명력 '+card.hp);
+  }
   unit.querySelector('.unit-cost').setAttribute('aria-label','마나 비용 '+card.cost);
   const art = unit.querySelector('.illustration img');
   const picture = artBase + encodeURIComponent(card.id) + '.jpg';
@@ -1415,7 +1439,7 @@ function prepareStart() {
   reset();
   phase('board');
   const available = baseChoices().length>0;
-  startButton.disabled = !available;
+  startButton.disabled = alliedMinion.disabled = !available;
   centerPicker.replaceChildren(option('','조합 시작 후 표시'));
   centerPicker.disabled = true;
   updateDonors([]);
@@ -1540,6 +1564,7 @@ function phase(next) {
   hide.textContent = peeking ? '조합' : '숨기기';
   confirm.hidden = !choosing;
   startButton.hidden = next !== 'board';
+  alliedMinion.disabled = next !== 'board' || startButton.disabled;
   confirm.disabled = !choosing || !chosen || stage.classList.contains('moving');
 }
 function coordinates(node) {
@@ -1781,10 +1806,13 @@ hide.addEventListener('click',()=>{
   if (stage.dataset.phase === 'peek') showAssembly();
   else peekAtBoard();
 });
-startButton.addEventListener('click',()=>{
+function startAssembly() {
+  if (stage.dataset.phase !== 'board' || startButton.disabled) return;
   rebuild(undefined,{reroll:true,screen:'select'});
   if (central) showAssembly();
-});
+}
+startButton.addEventListener('click',startAssembly);
+alliedMinion.addEventListener('click',startAssembly);
 document.addEventListener('keydown',event=>{
   if (event.key !== 'Escape' || !central) return;
   if (stage.dataset.phase === 'select') peekAtBoard();
