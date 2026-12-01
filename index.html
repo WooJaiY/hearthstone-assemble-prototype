@@ -159,9 +159,11 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
 .selection .mid.target{border-color:#c57c2b;box-shadow:inset 0 0 0 1px #e0a451}
 .slot.mid.applied{background:#ffedb7;border-color:#f4c528;color:#4f280f;box-shadow:inset 0 0 0 1px #f4c528,0 0 9px #ffd63d9e;animation:option-lock 180ms ease-out}
 @keyframes option-lock{from{border-color:#fff0a3;box-shadow:inset 0 0 0 2px #fff0a3,0 0 16px 2px #ffda5299}}
-.pick[data-vacant="true"]{border-style:dashed;background:#b39a73;color:#513d2c;box-shadow:none}
-.pick[data-vacant="true"] .slot-label,.pick[data-vacant="true"] .wording{visibility:hidden}
-.flying{display:block;padding:6px 8px;overflow:hidden;background:#ffe2a2;box-shadow:0 0 14px #f4ba6588}
+.pick[data-vacant="true"],.pick.is-returning{opacity:0}
+.unit[data-side]:has(.pick[data-vacant="true"]:focus-visible){
+  outline:2px solid #ecce71;outline-offset:3px;
+}
+.flying{align-content:start;padding:6px 8px;overflow:hidden;background:#ffe2a2;box-shadow:0 0 14px #f4ba6588}
 .flying.returning{box-shadow:0 0 8px #e8b06170}
 .stage[data-phase=assembling] .unit[data-side="0"]{transform:translateX(22px) scale(.87)}
 .stage[data-phase=assembling] .unit[data-side="1"]{transform:translateX(-22px) scale(.87)}
@@ -251,7 +253,7 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
   height:calc(var(--card-height) - var(--side-drop) - var(--card-foot) * .26);
 }
 .selection .illustration{height:calc(var(--effect-top) * 2.12)}
-.selection .unit[data-side] .illustration{height:calc((var(--effect-top) - var(--side-drop)) * 2.12)}
+.selection .unit[data-side] .illustration{height:100%}
 .selection .unit-role{display:none}
 .selection .unit[data-side]::before{
   /* The frame image includes the badges. Keep the lower rim between them. */
@@ -261,9 +263,10 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
 .selection .race{bottom:clamp(5px,1vw,12px)}
 .selection .unit.center{filter:drop-shadow(0 4px 8px #10091c) drop-shadow(0 0 10px #b993f8a6)}
 .selection .unit[data-side] .unit-cost{display:none}
-.selection .unit-heading{
-  clip-path:inset(50%);
-}
+.selection .center .unit-heading{clip-path:inset(50%)}
+.selection .unit[data-side] .unit-heading{inset:47% 11% auto 13%;height:11%}
+.selection .unit[data-side] .unit-heading[hidden]{display:none}
+.selection .unit[data-side] .unit-title{font-size:clamp(8px,6.1cqi,15px)}
 .selection .unit-slots{
   inset:var(--effect-top) 8% auto 9%;
 }
@@ -319,11 +322,6 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
 @keyframes rope-consume{from{clip-path:inset(0 0 0 0%)}to{clip-path:inset(0 0 0 100%)}}
 @keyframes rope-travel{from{left:0}to{left:100%}}
 @keyframes rope-flicker{from{scale:.8;opacity:.82}to{scale:1.18;opacity:1}}
-.pick .vacant-name{display:none}
-.pick[data-vacant=true] .vacant-name{
-  position:absolute;inset:0;display:grid;place-items:center;padding:5px;
-  color:#fff3e0;background:#32273e;border-radius:3px;font-weight:700;text-align:center;
-}
 .workbench{display:flex;flex-wrap:wrap}
 .workbench label{width:min(160px,43%)}
 .header-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -406,8 +404,7 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
   <div class="unit-role">보조 카드 A</div>
   <span class="unit-cost" aria-label="마나 비용"><b class="mana-gem"></b></span>
   <div class="illustration" aria-hidden="true"><img alt="" referrerpolicy="no-referrer"></div>
-  <div class="unit-heading"><h3 class="unit-title"></h3></div>
-  <div class="stats"><span class="race" hidden></span></div>
+  <div class="unit-heading" hidden><h3 class="unit-title"></h3></div>
   <div class="unit-slots"><button class="slot pick" data-row="0" type="button"><span class="slot-label">발동 조건</span><span class="wording"></span></button><button class="slot pick" data-row="1" type="button"><span class="slot-label">효과</span><span class="wording"></span></button></div>
 </article>
 <article class="unit center" data-art="base">
@@ -422,8 +419,7 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
   <div class="unit-role">보조 카드 B</div>
   <span class="unit-cost" aria-label="마나 비용"><b class="mana-gem"></b></span>
   <div class="illustration" aria-hidden="true"><img alt="" referrerpolicy="no-referrer"></div>
-  <div class="unit-heading"><h3 class="unit-title"></h3></div>
-  <div class="stats"><span class="race" hidden></span></div>
+  <div class="unit-heading" hidden><h3 class="unit-title"></h3></div>
   <div class="unit-slots"><button class="slot pick" data-row="0" type="button"><span class="slot-label">발동 조건</span><span class="wording"></span></button><button class="slot pick" data-row="1" type="button"><span class="slot-label">효과</span><span class="wording"></span></button></div>
 </article>
 </div>
@@ -1265,7 +1261,6 @@ const middleCards = eligibleCards.filter(card => card.observedMiddle);
 const sideCards = eligibleCards.filter(card => card.observedSide);
 const middleIds = new Set(middleCards.map(card => card.id));
 const sideIds = new Set(sideCards.map(card => card.id));
-const donorTypes = {WEAPON:'무기', SPELL:'주문', HERO:'영웅', LOCATION:'장소'};
 const costPicker = document.querySelector('#mana');
 const classPicker = document.querySelector('#hero-class');
 const centerPicker = document.querySelector('#center-card');
@@ -1348,14 +1343,13 @@ function paintUnit(unit,card) {
     art.src = picture;
   }
   unit.dataset.cardId = card.id;
-  unit.dataset.cardType = card.type || 'MINION';
-  paintRace(unit, card.id);
+  if (!unit.hasAttribute('data-side')) paintRace(unit, card.id);
 }
 
 function paintRace(unit, id) {
   const race = unit.querySelector('.race');
   const known = racesById.get(id);
-  race.textContent = donorTypes[unit.dataset.cardType] || known?.map(code => raceNames[code] || code).join(' · ') || '';
+  race.textContent = known?.map(code => raceNames[code] || code).join(' · ') || '';
   race.hidden = !race.textContent;
 }
 
@@ -1413,16 +1407,10 @@ function rebuild(requestedId, {donor,reroll=false,screen}={}) {
         const row = Number(button.dataset.row);
         button.dataset.copy = card.parts[row];
         button.querySelector('.slot-label').textContent = partLabel(card,row);
-        let name = button.querySelector('.vacant-name');
-        if (!name) {
-          name = document.createElement('span');
-          name.className = 'vacant-name';
-          button.append(name);
-        }
-        name.textContent = card.name;
         button.disabled = !canReplace(central,card,row);
         button.title = button.disabled ? '영웅 피해 반복 조합 제외' : '';
-        button.setAttribute('aria-label',card.name+' '+partLabel(card,row)+' '+card.parts[row]);
+        const sideName = side === 0 ? '왼쪽' : '오른쪽';
+        button.setAttribute('aria-label',sideName+' '+partLabel(card,row)+' '+card.parts[row]);
       }
     });
   }
@@ -1602,6 +1590,7 @@ function stopMotion() {
   }
   motion.clear();
   stage.classList.remove('moving');
+  for (const button of picks) button.classList.remove('is-returning');
   for (const slot of middle) slot.classList.remove('target');
 }
 function fitEffectPanels(container) {
@@ -1642,6 +1631,10 @@ new ResizeObserver(() => {
 }).observe(selection);
 
 function showSelection(showPreview) {
+  for (const unit of presented) {
+    const topOption = unit.querySelector('.pick[data-row="0"]');
+    unit.querySelector('.unit-heading').hidden = chosen?.button !== topOption;
+  }
   for (const button of picks) {
     const selected = chosen?.button === button;
     button.querySelector('.wording').textContent = button.dataset.copy || '';
@@ -1677,11 +1670,13 @@ function moveWording(from, to, source, returning) {
   const flight = effect('slot flying' + (returning ? ' returning' : ''), from.x, from.y);
   flight.style.width = from.w + 'px';
   flight.style.height = from.h + 'px';
-  const wording = document.createElement('span');
-  wording.className = 'wording';
+  const panelStyle = getComputedStyle(source);
+  flight.style.fontSize = panelStyle.fontSize;
+  flight.style.padding = panelStyle.padding;
+  const label = source.querySelector('.slot-label').cloneNode(true);
+  const wording = source.querySelector('.wording').cloneNode(true);
   wording.style.fontSize = getComputedStyle(source.querySelector('.wording')).fontSize;
-  wording.textContent = source.dataset.copy;
-  flight.append(wording);
+  flight.append(label,wording);
   const dx = to.x-from.x;
   const dy = to.y-from.y;
   return animate(flight, [
@@ -1710,6 +1705,7 @@ async function choose(button, row) {
   showSelection(false);
   const arrivals = [];
   if (previous) {
+    previous.button.classList.add('is-returning');
     arrivals.push(moveWording(outgoing,coordinates(previous.button),previous.button,true));
   }
   if (chosen) {
@@ -1717,6 +1713,7 @@ async function choose(button, row) {
   }
   await Promise.all(arrivals);
   if (ticket !== action) return;
+  previous?.button.classList.remove('is-returning');
   stage.classList.remove('moving');
   showSelection(true);
   status.textContent = cancelling ? '선택을 취소했어요.' : '선택한 문구가 적용됐어요. 다른 문구를 고르거나 조합을 확정하세요.';
@@ -1826,7 +1823,7 @@ fetch(cardSource).then(response => {
   return response.json();
 }).then(cards => {
   racesById = new Map(cards.filter(card => card.races).map(card => [card.id,card.races]));
-  for (const unit of document.querySelectorAll('.unit[data-card-id]')) paintRace(unit,unit.dataset.cardId);
+  for (const unit of document.querySelectorAll('.unit[data-card-id]:not([data-side])')) paintRace(unit,unit.dataset.cardId);
 }).catch(() => {});
 </script>
 </body>
