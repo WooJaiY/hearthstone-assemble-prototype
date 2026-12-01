@@ -255,11 +255,6 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
 .selection .illustration{height:calc(var(--effect-top) * 2.12)}
 .selection .unit[data-side] .illustration{height:100%}
 .selection .unit-role{display:none}
-.selection .unit[data-side]::before{
-  /* The frame image includes the badges. Keep the lower rim between them. */
-  mask:linear-gradient(#000,#000) top / 100% 76% no-repeat,
-    linear-gradient(#000,#000) bottom / 52% 25% no-repeat;
-}
 .selection .race{bottom:clamp(5px,1vw,12px)}
 .selection .unit.center{filter:drop-shadow(0 4px 8px #10091c) drop-shadow(0 0 10px #b993f8a6)}
 .selection .unit[data-side] .unit-cost{display:none}
