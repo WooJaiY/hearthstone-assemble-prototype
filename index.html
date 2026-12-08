@@ -319,6 +319,10 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
 @keyframes rope-flicker{from{scale:.8;opacity:.82}to{scale:1.18;opacity:1}}
 .workbench{display:flex;flex-wrap:wrap}
 .workbench label{width:min(160px,43%)}
+.workbench .timer-toggle{display:inline-flex;width:auto;gap:6px;align-items:center;align-self:stretch;padding:5px}
+.timer-toggle input{width:16px;height:16px;margin:0;accent-color:#e9bb4e}
+.selection .mid:disabled{opacity:1}
+.selection .mid:enabled:is(:hover,:focus-visible){outline:2px solid #ffe5ae;outline-offset:2px}
 .header-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .card-sidebar{
   position:fixed;inset:0 0 0 auto;margin:0;max-height:none;height:100dvh;
@@ -381,6 +385,11 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
     <div class="workbench" aria-label="조합 하수인 선택">
       <label>직업<select id="hero-class"></select></label>
       <label>기본 비용<select id="mana"></select></label>
+      <label>환경<select id="interaction-mode">
+        <option value="mobile">현재 모바일 환경</option>
+        <option value="pc">현재 PC 환경</option>
+      </select></label>
+      <label class="timer-toggle"><input id="timer-enabled" type="checkbox" autocomplete="off">제한 시간 적용</label>
     </div>
     <div class="arena">
       <div class="tabletop">
@@ -400,7 +409,7 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
   <span class="unit-cost" aria-label="마나 비용"><b class="mana-gem"></b></span>
   <div class="illustration" aria-hidden="true"><img alt="" referrerpolicy="no-referrer"></div>
   <div class="unit-heading" hidden><h3 class="unit-title"></h3></div>
-  <div class="unit-slots"><button class="slot pick" data-row="0" type="button"><span class="slot-label">발동 조건</span><span class="wording"></span></button><button class="slot pick" data-row="1" type="button"><span class="slot-label">효과</span><span class="wording"></span></button></div>
+  <div class="unit-slots"><button class="slot pick" data-row="0" type="button"><span class="slot-label">상단 문구</span><span class="wording"></span></button><button class="slot pick" data-row="1" type="button"><span class="slot-label">하단 문구</span><span class="wording"></span></button></div>
 </article>
 <article class="unit center" data-art="base">
   <div class="unit-role">기본 하수인</div>
@@ -408,14 +417,14 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
   <div class="illustration" aria-hidden="true"><img alt="" referrerpolicy="no-referrer"></div>
   <div class="unit-heading"><h3 class="unit-title"></h3></div>
   <div class="stats"><b class="attack" aria-label="공격력"></b><span class="race" hidden></span><b class="health" aria-label="생명력"></b></div>
-  <div class="unit-slots"><div class="slot mid" data-row="0"><span class="slot-label">발동 조건</span><span class="wording"></span></div><div class="slot mid" data-row="1"><span class="slot-label">효과</span><span class="wording"></span></div></div>
+  <div class="unit-slots"><button type="button" class="slot mid" disabled data-row="0"><span class="slot-label">상단 문구</span><span class="wording"></span></button><button type="button" class="slot mid" disabled data-row="1"><span class="slot-label">하단 문구</span><span class="wording"></span></button></div>
 </article>
 <article class="unit" data-side="1">
   <div class="unit-role">보조 카드 B</div>
   <span class="unit-cost" aria-label="마나 비용"><b class="mana-gem"></b></span>
   <div class="illustration" aria-hidden="true"><img alt="" referrerpolicy="no-referrer"></div>
   <div class="unit-heading" hidden><h3 class="unit-title"></h3></div>
-  <div class="unit-slots"><button class="slot pick" data-row="0" type="button"><span class="slot-label">발동 조건</span><span class="wording"></span></button><button class="slot pick" data-row="1" type="button"><span class="slot-label">효과</span><span class="wording"></span></button></div>
+  <div class="unit-slots"><button class="slot pick" data-row="0" type="button"><span class="slot-label">상단 문구</span><span class="wording"></span></button><button class="slot pick" data-row="1" type="button"><span class="slot-label">하단 문구</span><span class="wording"></span></button></div>
 </article>
 </div>
     </div>
@@ -426,7 +435,7 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
     <div class="controls assembly-controls" hidden>
       <button class="quiet hide" type="button">숨기기</button>
       <button class="primary confirm" type="button" disabled>조립</button>
-      <p class="assembly-clock" hidden>남은 시간 <strong role="timer"></strong></p>
+      <p class="assembly-clock" hidden><span class="clock-caption">남은 시간</span> <strong role="timer"></strong></p>
     </div>
     <div class="turn-rope" role="img" aria-label="턴 제한 시간이 줄어드는 중" hidden>
       <span class="rope-fiber"></span><span class="rope-ember"></span>
@@ -443,7 +452,7 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
   <div class="illustration" aria-hidden="true"><img alt="" referrerpolicy="no-referrer"></div>
   <div class="unit-heading"><h3 class="unit-title"></h3></div>
   <div class="stats"><b class="attack" aria-label="공격력"></b><span class="race" hidden></span><b class="health" aria-label="생명력"></b></div>
-  <div class="unit-slots"><div class="slot mid" data-row="0"><span class="slot-label">발동 조건</span><span class="wording"></span></div><div class="slot mid" data-row="1"><span class="slot-label">효과</span><span class="wording"></span></div></div>
+  <div class="unit-slots"><div class="slot mid" data-row="0"><span class="slot-label">상단 문구</span><span class="wording"></span></div><div class="slot mid" data-row="1"><span class="slot-label">하단 문구</span><span class="wording"></span></div></div>
 </article></li></template>
   </section>
   <dialog id="card-sidebar" class="card-sidebar" aria-labelledby="sidebar-title">
@@ -1235,6 +1244,11 @@ const confirm = assemblyControls.querySelector('.confirm');
 const hide = assemblyControls.querySelector('.hide');
 const clock = assemblyControls.querySelector('.assembly-clock');
 const clockValue = clock.querySelector('strong');
+const clockCaption = clock.querySelector('.clock-caption');
+const timerEnabled = document.querySelector('#timer-enabled');
+const interactionMode = document.querySelector('#interaction-mode');
+timerEnabled.checked = false;
+interactionMode.value = matchMedia('(max-width: 680px), (pointer: coarse)').matches ? 'mobile' : 'pc';
 const turnRope = stage.querySelector('.turn-rope');
 const status = document.querySelector('#status');
 const picks = [...selection.querySelectorAll('.pick')];
@@ -1276,10 +1290,8 @@ let original = ['', ''];
 const presented = [selection.querySelector('[data-side="0"]'), selection.querySelector('[data-side="1"]')];
 
 function option(value,label) {return new Option(label,value)}
-function partLabel(card, row) {
-  if (row === 0 && card?.partKind === 'composite') return '상단 문구';
-  if (card?.partKind === 'effects') return row === 0 ? '상단 효과' : '하단 효과';
-  return row === 0 ? '발동 조건' : '효과';
+function partLabel(row) {
+  return row === 0 ? '상단 문구' : '하단 문구';
 }
 for (let cost=1;cost<=10;cost+=1) {
   costPicker.add(option(cost,cost+' 코스트'));
@@ -1401,18 +1413,18 @@ function rebuild(requestedId, {donor,reroll=false,screen}={}) {
       for (const button of presented[side].querySelectorAll('.pick')) {
         const row = Number(button.dataset.row);
         button.dataset.copy = card.parts[row];
-        button.querySelector('.slot-label').textContent = partLabel(card,row);
+        button.querySelector('.slot-label').textContent = partLabel(row);
         button.disabled = !canReplace(central,card,row);
         button.title = button.disabled ? '영웅 피해 반복 조합 제외' : '';
         const sideName = side === 0 ? '왼쪽' : '오른쪽';
-        button.setAttribute('aria-label',sideName+' '+partLabel(card,row)+' '+card.parts[row]);
+        button.setAttribute('aria-label',sideName+' '+partLabel(row)+' '+card.parts[row]);
       }
     });
   }
   reset();
   phase(central ? next : 'board');
   if (!central) status.textContent = '이 비용과 직업에서는 보조 두 장을 갖춘 기본 하수인이 없어요. 다른 비용이나 직업을 골라주세요.';
-  else scheduleAssemblyClock();
+  else updateAssemblyClock();
   if(catalog.open) renderCatalog();
 }
 
@@ -1492,49 +1504,55 @@ const motion = new Map();
 let chosen = null;
 let action = 0;
 let resultTimer;
-let assemblyTimer;
-let countdownAt = null;
-let countdownStarted = false;
 const turnLimit = 20000;
+let assemblyTimer;
+let deadline = null;
+let timeLeft = turnLimit;
 
 function stopAssemblyClock() {
   clearTimeout(assemblyTimer);
-  countdownAt = null;
-  countdownStarted = false;
+  deadline = null;
+  timeLeft = turnLimit;
   clock.hidden = true;
   turnRope.hidden = true;
 }
+function drawAssemblyClock(remaining) {
+  const seconds = Math.ceil(remaining / 1000);
+  clock.hidden = false;
+  clockCaption.textContent = deadline === null ? '일시 정지' : '남은 시간';
+  clock.dataset.urgent = String(deadline !== null && seconds <= 5);
+  clockValue.textContent = seconds;
+  turnRope.style.setProperty('--rope-progress', (100 - remaining / turnLimit * 100) + '%');
+  return seconds;
+}
 function tickAssemblyClock() {
-  if (countdownAt === null) return;
-  const now = performance.now();
-  if (now < countdownAt) {
-    assemblyTimer = setTimeout(tickAssemblyClock,countdownAt-now);
-    return;
-  }
-  const remaining = countdownAt + turnLimit - now;
+  if (deadline === null) return;
+  const remaining = deadline - performance.now();
   if (remaining <= 0) {
     assemble(true);
     return;
   }
-  if (!countdownStarted) {
-    countdownStarted = true;
-    turnRope.style.setProperty('--rope-duration',turnLimit+'ms');
+  const seconds = drawAssemblyClock(remaining);
+  assemblyTimer = setTimeout(tickAssemblyClock, remaining - (seconds - 1) * 1000);
+}
+function updateAssemblyClock() {
+  if (!central || !['select','peek'].includes(stage.dataset.phase)) return;
+  if (timerEnabled.checked) {
+    if (deadline !== null) return;
+    deadline = performance.now() + timeLeft;
+    turnRope.style.setProperty('--rope-duration', turnLimit + 'ms');
+    for (const layer of turnRope.children) layer.style.animationDelay = (timeLeft - turnLimit) + 'ms';
     turnRope.hidden = false;
-    for (const layer of turnRope.children) layer.style.animationDelay = (remaining-turnLimit)+'ms';
+    tickAssemblyClock();
+    return;
   }
-  const seconds = Math.ceil(remaining/1000);
-  turnRope.style.setProperty('--rope-progress',(100-remaining/turnLimit*100)+'%');
-  clock.hidden = false;
-  clock.dataset.urgent = String(seconds<=5);
-  clockValue.textContent = seconds;
-  assemblyTimer = setTimeout(tickAssemblyClock,remaining-(seconds-1)*1000);
-}
-function scheduleAssemblyClock() {
-  if (countdownStarted) return;
+  if (deadline !== null) timeLeft = Math.max(0, deadline - performance.now());
   clearTimeout(assemblyTimer);
-  countdownAt = performance.now() + 10000;
-  tickAssemblyClock();
+  deadline = null;
+  turnRope.hidden = true;
+  drawAssemblyClock(timeLeft);
 }
+timerEnabled.addEventListener('change', updateAssemblyClock);
 
 function phase(next) {
   stage.dataset.phase = next;
@@ -1549,6 +1567,7 @@ function phase(next) {
   startButton.hidden = next !== 'board';
   alliedMinion.disabled = next !== 'board' || startButton.disabled;
   confirm.disabled = !choosing || !chosen || stage.classList.contains('moving');
+  updateReturnButtons();
 }
 function coordinates(node) {
   const bounds = node.getBoundingClientRect();
@@ -1625,6 +1644,30 @@ new ResizeObserver(() => {
   }
 }).observe(selection);
 
+function updateReturnButtons() {
+  for (const box of middle) {
+    const canReturn = interactionMode.value === 'pc' && stage.dataset.phase === 'select' &&
+      box.classList.contains('applied') && !stage.classList.contains('moving');
+    box.disabled = !canReturn;
+    if (canReturn) {
+      box.title = '눌러서 원래 위치로 되돌리기';
+      box.setAttribute('aria-label', box.textContent.trim() + ' 원래 위치로 되돌리기');
+    } else {
+      box.removeAttribute('title');
+      box.removeAttribute('aria-label');
+    }
+  }
+}
+interactionMode.addEventListener('change', updateReturnButtons);
+for (const box of middle) {
+  box.addEventListener('click', async () => {
+    if (box.disabled || !chosen) return;
+    const {button, row} = chosen;
+    await choose(button, row);
+    if (!chosen && stage.dataset.phase === 'select') button.focus({preventScroll:true});
+  });
+}
+
 function showSelection(showPreview) {
   for (const unit of presented) {
     const topOption = unit.querySelector('.pick[data-row="0"]');
@@ -1639,12 +1682,11 @@ function showSelection(showPreview) {
   for (const [row, box] of middle.entries()) {
     const changed = showPreview && chosen?.row === row;
     box.querySelector('.wording').textContent = changed ? chosen.button.dataset.copy : original[row];
-    box.querySelector('.slot-label').textContent = changed
-      ? chosen.button.querySelector('.slot-label').textContent : partLabel(central,row);
     box.dataset.marker = changed ? '교체' : showPreview && chosen ? '유지' : '';
     box.classList.toggle('applied', changed);
   }
   center.classList.toggle('has-choice', showPreview && !!chosen);
+  updateReturnButtons();
   if (central) fitEffectPanels(cardsPanel);
   confirm.disabled = !chosen || stage.classList.contains('moving');
 }
@@ -1689,7 +1731,6 @@ async function choose(button, row) {
   const outgoing = previous ? coordinates(middle[previous.row]) : null;
   const from = coordinates(button);
   chosen = cancelling ? null : {button,row};
-  scheduleAssemblyClock();
   if (reducedMotion.matches) {
     showSelection(true);
     status.textContent = cancelling ? '선택을 취소했어요.' : '선택한 문구를 적용했어요.';
@@ -1735,8 +1776,8 @@ function assemble(automatic = false) {
   const wasVisible = stage.dataset.phase === 'select';
   if (!central || (!wasVisible && stage.dataset.phase !== 'peek')) return;
   const replacement = chosen
-    ? {row:chosen.row,wording:chosen.button.dataset.copy,label:chosen.button.querySelector('.slot-label').textContent}
-    : {row:0,wording:offers[0].parts[0],label:partLabel(offers[0],0)};
+    ? {row:chosen.row,wording:chosen.button.dataset.copy}
+    : {row:0,wording:offers[0].parts[0]};
   const snapshot = {card:central,...replacement};
   stopAssemblyClock();
   stopMotion();
@@ -1766,14 +1807,13 @@ function assemble(automatic = false) {
 confirm.addEventListener('click', () => {
   if (!confirm.disabled) assemble();
 });
-function addCompletedCard({card,row,wording,label}) {
+function addCompletedCard({card,row,wording}) {
   const entry = completedCardTemplate.content.firstElementChild.cloneNode(true);
   const unit = entry.querySelector('.unit');
   paintUnit(unit,card);
   for (const [index,box] of unit.querySelectorAll('.mid').entries()) {
     const changed = index===row;
     box.querySelector('.wording').textContent = changed ? wording : card.parts[index];
-    box.querySelector('.slot-label').textContent = changed ? label : partLabel(card,index);
     box.dataset.marker = changed ? '교체' : row === null ? '' : '유지';
     box.classList.toggle('applied',changed);
   }
