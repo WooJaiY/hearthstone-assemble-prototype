@@ -323,6 +323,28 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
 .timer-toggle input{width:16px;height:16px;margin:0;accent-color:#e9bb4e}
 .selection .mid:disabled{opacity:1}
 .selection .mid:enabled:is(:hover,:focus-visible){outline:2px solid #ffe5ae;outline-offset:2px}
+.selection .mid[data-comparison="빠짐"]{border-color:#ffadad}
+.selection .mid[data-comparison="빠짐"] .wording{text-decoration:line-through;text-decoration-color:#e65d67}
+.selection .mid:is([data-comparison="유지"],[data-comparison="복원"]){border-color:#93cbb4}
+.selection .mid[data-comparison]::after{
+  content:attr(data-comparison);position:absolute;right:5px;top:4px;
+  color:#ffb7b8!important;font-size:.78em;font-weight:bold;
+}
+.selection .mid:is([data-comparison="유지"],[data-comparison="복원"])::after{color:#a5d9c5!important}
+.selection .pick.is-compared{outline:2px solid #fff2c5;outline-offset:1px}
+.comparison{margin-top:10px;padding:10px 12px;border:1px solid #8b6948;border-radius:8px;background:#221c18}
+.comparison h2{font-size:14px;font-weight:700;letter-spacing:0}
+.comparison-help{margin-top:4px;color:var(--muted);font-size:12px}
+.comparison-detail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 0}
+.comparison-detail div{padding:7px 9px;border:1px solid #65513b;border-radius:5px;font-size:13px}
+.comparison-detail dt{margin-bottom:4px;font-weight:750;color:var(--gold)}
+.comparison-detail dd{margin:0;line-height:1.35;overflow-wrap:anywhere;white-space:pre-line}
+.comparison-detail div:nth-child(2) dt{color:#ffb7b8}
+.comparison-detail div:nth-child(3) dt{color:#a5d9c5}
+@media(max-width:480px){
+  .comparison-detail{grid-template-columns:minmax(0,1fr);gap:4px}
+  .comparison-detail div{display:grid;grid-template-columns:5.9em minmax(0,1fr);gap:4px}
+}
 .header-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .card-sidebar{
   position:fixed;inset:0 0 0 auto;margin:0;max-height:none;height:100dvh;
@@ -386,6 +408,7 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
       <label>직업<select id="hero-class"></select></label>
       <label>기본 비용<select id="mana"></select></label>
       <label>환경<select id="interaction-mode">
+        <option value="improved">개선안</option>
         <option value="mobile">현재 모바일 환경</option>
         <option value="pc">현재 PC 환경</option>
       </select></label>
@@ -441,6 +464,15 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
       <span class="rope-fiber"></span><span class="rope-ember"></span>
     </div>
     </div>
+  </section>
+  <section class="comparison" aria-labelledby="comparison-title" hidden>
+    <h2 id="comparison-title">선택지 비교</h2>
+    <p class="comparison-help">마우스를 올리거나 한 번 터치하면 바뀔 문구를 볼 수 있어요. 클릭하거나 한 번 더 터치하면 선택돼요.</p>
+    <dl class="comparison-detail" aria-live="polite" hidden>
+      <div><dt>들어올 문구</dt><dd></dd></div>
+      <div><dt>빠질 문구</dt><dd></dd></div>
+      <div><dt>유지·복원 문구</dt><dd></dd></div>
+    </dl>
   </section>
   <footer><p id="status" role="status" aria-live="polite"></p></footer>
   <section class="completed-section" aria-labelledby="completed-title">
@@ -1248,7 +1280,12 @@ const clockCaption = clock.querySelector('.clock-caption');
 const timerEnabled = document.querySelector('#timer-enabled');
 const interactionMode = document.querySelector('#interaction-mode');
 timerEnabled.checked = false;
-interactionMode.value = matchMedia('(max-width: 680px), (pointer: coarse)').matches ? 'mobile' : 'pc';
+const touchDevice = matchMedia('(pointer: coarse)');
+const comparison = document.querySelector('.comparison');
+const comparisonDetail = comparison.querySelector('.comparison-detail');
+const [incomingText, outgoingText, retainedText] = comparisonDetail.querySelectorAll('dd');
+let comparedButton = null;
+interactionMode.value = 'improved';
 const turnRope = stage.querySelector('.turn-rope');
 const status = document.querySelector('#status');
 const picks = [...selection.querySelectorAll('.pick')];
@@ -1559,6 +1596,8 @@ function phase(next) {
   const choosing = next === 'select';
   const peeking = next === 'peek';
   selection.inert = !choosing;
+  comparison.hidden = !choosing || interactionMode.value !== 'improved';
+  if (!choosing) clearComparison();
   selection.hidden = !choosing && !peeking && next !== 'assembling';
   board.hidden = next !== 'board' && !peeking;
   assemblyControls.hidden = !choosing && !peeking;
@@ -1597,6 +1636,7 @@ function animate(node, frames, options) {
   });
 }
 function stopMotion() {
+  clearComparison();
   action += 1;
   for (const [node, animation] of motion) {
     animation.cancel();
@@ -1646,7 +1686,9 @@ new ResizeObserver(() => {
 
 function updateReturnButtons() {
   for (const box of middle) {
-    const canReturn = interactionMode.value === 'pc' && stage.dataset.phase === 'select' &&
+    const desktopControls = interactionMode.value === 'pc' ||
+      (interactionMode.value === 'improved' && !touchDevice.matches);
+    const canReturn = desktopControls && stage.dataset.phase === 'select' &&
       box.classList.contains('applied') && !stage.classList.contains('moving');
     box.disabled = !canReturn;
     if (canReturn) {
@@ -1658,7 +1700,11 @@ function updateReturnButtons() {
     }
   }
 }
-interactionMode.addEventListener('change', updateReturnButtons);
+interactionMode.addEventListener('change', () => {
+  clearComparison();
+  comparison.hidden = interactionMode.value !== 'improved' || stage.dataset.phase !== 'select';
+  updateReturnButtons();
+});
 for (const box of middle) {
   box.addEventListener('click', async () => {
     if (box.disabled || !chosen) return;
@@ -1764,12 +1810,69 @@ function reset(focus = false) {
   status.textContent = '양옆 카드에서 가져올 문구 하나를 선택하세요.';
   if (focus) (picks.find(button=>!button.disabled && central) || costPicker).focus();
 }
+function clearComparison() {
+  if (!comparedButton) return;
+  comparedButton.classList.remove('is-compared');
+  comparedButton = null;
+  for (const box of middle) delete box.dataset.comparison;
+  comparisonDetail.hidden = true;
+}
+
+function showComparison(button) {
+  if (interactionMode.value !== 'improved' || stage.dataset.phase !== 'select' ||
+      stage.classList.contains('moving') || button.disabled || chosen?.button === button) return;
+  if (comparedButton === button) return;
+  clearComparison();
+  comparedButton = button;
+  const row = Number(button.dataset.row);
+  const otherRow = 1 - row;
+  const replacingOtherRow = chosen?.row === otherRow;
+  const describes = (index, wording) => partLabel(index) + ' · ' + wording;
+  incomingText.textContent = describes(row, button.dataset.copy);
+  const currentWording = chosen?.row === row ? chosen.button.dataset.copy : original[row];
+  const removed = [describes(row, currentWording)];
+  if (replacingOtherRow) removed.push(describes(otherRow, chosen.button.dataset.copy));
+  outgoingText.textContent = removed.join('\n');
+  retainedText.textContent = describes(otherRow, original[otherRow]);
+  middle[row].dataset.comparison = '빠짐';
+  middle[otherRow].dataset.comparison = replacingOtherRow ? '복원' : '유지';
+  button.classList.add('is-compared');
+  comparisonDetail.hidden = false;
+}
+
 for (const button of picks) {
   const row = Number(button.dataset.row);
-  const hint = () => middle[row].classList.toggle('target',
-    !button.disabled && (button.matches(':hover') || document.activeElement === button));
-  for (const event of ['pointerenter','pointerleave','focus','blur']) button.addEventListener(event,hint);
-  button.addEventListener('click', () => choose(button,row));
+  const hint = () => {
+    if (interactionMode.value !== 'improved') {
+      middle[row].classList.toggle('target', !button.disabled &&
+        (button.matches(':hover') || document.activeElement === button));
+    }
+  };
+  button.addEventListener('pointerenter', event => {
+    hint();
+    if (event.pointerType !== 'touch') showComparison(button);
+  });
+  button.addEventListener('pointerleave', event => {
+    hint();
+    if (event.pointerType !== 'touch' && comparedButton === button) clearComparison();
+  });
+  button.addEventListener('focus', () => {
+    hint();
+    if (button.matches(':focus-visible')) showComparison(button);
+  });
+  button.addEventListener('blur', () => {
+    hint();
+    if (comparedButton === button) clearComparison();
+  });
+  button.addEventListener('click', event => {
+    const isTouch = event.pointerType === 'touch' || event.sourceCapabilities?.firesTouchEvents;
+    if (interactionMode.value === 'improved' && isTouch &&
+        chosen?.button !== button && comparedButton !== button) {
+      showComparison(button);
+      return;
+    }
+    choose(button,row);
+  });
 }
 
 function assemble(automatic = false) {
