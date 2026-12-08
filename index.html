@@ -331,6 +331,17 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
   color:#ffb7b8!important;font-size:.78em;font-weight:bold;
 }
 .selection .mid:is([data-comparison="유지"],[data-comparison="복원"])::after{color:#a5d9c5!important}
+.selection .mid.applied{transition:translate .14s ease-out}
+.selection .mid[data-return-preview="left"]{translate:calc(-1 * min(17%,24px)) 0;z-index:1}
+.selection .mid[data-return-preview="right"]{translate:min(17%,24px) 0;z-index:1}
+.selection .mid[data-return-preview="cross"]::before{
+  content:"";position:absolute;inset:0;margin:auto;z-index:2;
+  width:min(58%,48px);height:calc(100% - 4px);pointer-events:none;
+  background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M15 15l34 34m0-34L15 49' fill='none' stroke='%23490412' stroke-width='13' stroke-linecap='round'/%3E%3Cpath d='M15 15l34 34m0-34L15 49' fill='none' stroke='%23ff454e' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+@media(prefers-reduced-motion:reduce){
+  .selection .mid[data-return-preview="left"],.selection .mid[data-return-preview="right"]{translate:none}
+}
 .selection .pick.is-compared{outline:2px solid #fff2c5;outline-offset:1px}
 .comparison{margin-top:10px;padding:10px 12px;border:1px solid #8b6948;border-radius:8px;background:#221c18}
 .comparison h2{font-size:14px;font-weight:700;letter-spacing:0}
@@ -408,7 +419,8 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
       <label>직업<select id="hero-class"></select></label>
       <label>기본 비용<select id="mana"></select></label>
       <label>환경<select id="interaction-mode">
-        <option value="improved">개선안</option>
+        <option value="improved-1">개선 환경 1</option>
+        <option value="improved-2">개선 환경 2</option>
         <option value="mobile">현재 모바일 환경</option>
         <option value="pc">현재 PC 환경</option>
       </select></label>
@@ -1285,7 +1297,11 @@ const comparison = document.querySelector('.comparison');
 const comparisonDetail = comparison.querySelector('.comparison-detail');
 const [incomingText, outgoingText, retainedText] = comparisonDetail.querySelectorAll('dd');
 let comparedButton = null;
-interactionMode.value = 'improved';
+interactionMode.value = 'improved-1';
+
+function isComparisonMode() {
+  return interactionMode.value === 'improved-1' || interactionMode.value === 'improved-2';
+}
 const turnRope = stage.querySelector('.turn-rope');
 const status = document.querySelector('#status');
 const picks = [...selection.querySelectorAll('.pick')];
@@ -1596,7 +1612,7 @@ function phase(next) {
   const choosing = next === 'select';
   const peeking = next === 'peek';
   selection.inert = !choosing;
-  comparison.hidden = !choosing || interactionMode.value !== 'improved';
+  comparison.hidden = !choosing || !isComparisonMode();
   if (!choosing) clearComparison();
   selection.hidden = !choosing && !peeking && next !== 'assembling';
   board.hidden = next !== 'board' && !peeking;
@@ -1687,7 +1703,7 @@ new ResizeObserver(() => {
 function updateReturnButtons() {
   for (const box of middle) {
     const desktopControls = interactionMode.value === 'pc' ||
-      (interactionMode.value === 'improved' && !touchDevice.matches);
+      (isComparisonMode() && !touchDevice.matches);
     const canReturn = desktopControls && stage.dataset.phase === 'select' &&
       box.classList.contains('applied') && !stage.classList.contains('moving');
     box.disabled = !canReturn;
@@ -1702,7 +1718,7 @@ function updateReturnButtons() {
 }
 interactionMode.addEventListener('change', () => {
   clearComparison();
-  comparison.hidden = interactionMode.value !== 'improved' || stage.dataset.phase !== 'select';
+  comparison.hidden = !isComparisonMode() || stage.dataset.phase !== 'select';
   updateReturnButtons();
 });
 for (const box of middle) {
@@ -1814,12 +1830,15 @@ function clearComparison() {
   if (!comparedButton) return;
   comparedButton.classList.remove('is-compared');
   comparedButton = null;
-  for (const box of middle) delete box.dataset.comparison;
+  for (const box of middle) {
+    delete box.dataset.comparison;
+    delete box.dataset.returnPreview;
+  }
   comparisonDetail.hidden = true;
 }
 
 function showComparison(button) {
-  if (interactionMode.value !== 'improved' || stage.dataset.phase !== 'select' ||
+  if (!isComparisonMode() || stage.dataset.phase !== 'select' ||
       stage.classList.contains('moving') || button.disabled || chosen?.button === button) return;
   if (comparedButton === button) return;
   clearComparison();
@@ -1836,6 +1855,11 @@ function showComparison(button) {
   retainedText.textContent = describes(otherRow, original[otherRow]);
   middle[row].dataset.comparison = '빠짐';
   middle[otherRow].dataset.comparison = replacingOtherRow ? '복원' : '유지';
+  if (chosen) {
+    const donorSide = chosen.button.closest('[data-side]').dataset.side;
+    middle[chosen.row].dataset.returnPreview = interactionMode.value === 'improved-2'
+      ? 'cross' : ['left','right'][donorSide];
+  }
   button.classList.add('is-compared');
   comparisonDetail.hidden = false;
 }
@@ -1843,7 +1867,7 @@ function showComparison(button) {
 for (const button of picks) {
   const row = Number(button.dataset.row);
   const hint = () => {
-    if (interactionMode.value !== 'improved') {
+    if (!isComparisonMode()) {
       middle[row].classList.toggle('target', !button.disabled &&
         (button.matches(':hover') || document.activeElement === button));
     }
@@ -1866,7 +1890,7 @@ for (const button of picks) {
   });
   button.addEventListener('click', event => {
     const isTouch = event.pointerType === 'touch' || event.sourceCapabilities?.firesTouchEvents;
-    if (interactionMode.value === 'improved' && isTouch &&
+    if (isComparisonMode() && isTouch &&
         chosen?.button !== button && comparedButton !== button) {
       showComparison(button);
       return;
