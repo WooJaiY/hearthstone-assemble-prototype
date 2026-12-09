@@ -115,8 +115,6 @@ button:disabled{cursor:default;opacity:.5}
 .pick:enabled:not([data-vacant=true]):is(:hover,:focus-visible){background:#e9f7d4;border-color:#309a53;box-shadow:inset 0 0 0 1px #3ccf70,0 0 12px #62f58dbd}
 .flying{background:#ffdd98;border-color:#cdae44;color:#4f280f}
 .mid[data-marker="유지"]{border-color:#577a65}
-.mid[data-marker]:not([data-marker=""])::after{content:attr(data-marker);position:absolute;right:5px;top:4px;color:#4f6952;font-size:.78em;font-weight:bold}
-.mid.applied::after{color:#94491a!important}
 .controls{max-width:735px;margin:8px auto 0}
 .controls button{font-size:12px}
 @keyframes reveal{from{transform:translateY(18px) scale(.91);opacity:0}}
@@ -268,11 +266,9 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
 }
 .selection .unit[data-side] .unit-slots{top:calc(var(--effect-top) - var(--side-drop))}
 .selection .slot-label{padding-right:0}
-.selection .mid .slot-label{padding-right:2.6em}
 .selection .center .wording,.completed-cards .wording{font-weight:700}
 .selection .mid:not(.applied){background:#262231;border-color:#795e8f;color:#f1e7fa}
 .selection .mid:not(.applied) .slot-label{color:#cdc0dd}
-.selection .mid:not(.applied)[data-marker]::after{color:#d8c8e8}
 .selection .mid.target:not(.applied){border-color:#e6c393;box-shadow:inset 0 0 0 1px #e0a451}
 .assembly-controls{
   position:absolute;z-index:2;inset-inline:0;bottom:calc(50% - var(--selection-height,0px) / 2 + 16px);
@@ -326,11 +322,6 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
 .selection .mid:enabled:is(:hover,:focus-visible){outline:2px solid #ffe5ae;outline-offset:2px}
 .selection .mid[data-comparison="빠짐"]{border-color:#ffadad}
 .selection .mid:is([data-comparison="유지"],[data-comparison="복원"]){border-color:#93cbb4}
-.selection .mid[data-comparison]::after{
-  content:attr(data-comparison);position:absolute;right:5px;top:4px;
-  color:#ffb7b8!important;font-size:.78em;font-weight:bold;
-}
-.selection .mid:is([data-comparison="유지"],[data-comparison="복원"])::after{color:#a5d9c5!important}
 .selection .mid.applied{--return-distance:min(17%,24px);transition:translate .14s ease-out}
 .selection .mid[data-return-preview="left"]{translate:calc(-1 * var(--return-distance)) 0;z-index:1}
 .selection .mid[data-return-preview="right"]{translate:var(--return-distance) 0;z-index:1}
@@ -405,8 +396,6 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
 @media(max-width:390px){
   .selection .unit-slots{inset-inline:5%}
   .selection .slot{padding-inline:3px}
-  .selection .mid .slot-label{padding-right:2em}
-  .selection .mid[data-marker]::after{right:2px}
 }
 @media(max-width:490px){
   .assembly-controls button{padding-inline:5px}
@@ -431,7 +420,6 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
 .completed-cards .slot-label{
   position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
 }
-.completed-cards .slot.mid[data-marker]::after{content:none}
 .completed-cards .slot.mid:not(.applied){background:#f6e6c3ce}
 </style>
 </head>
