@@ -349,31 +349,6 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
   .selection .mid[data-return-preview="left"],.selection .mid[data-return-preview="right"]{translate:none}
 }
 .selection .pick.is-compared{outline:2px solid #fff2c5;outline-offset:1px}
-.comparison{margin-top:10px;padding:10px 12px;border:1px solid #8b6948;border-radius:8px;background:#221c18}
-.comparison h2{font-size:14px;font-weight:700;letter-spacing:0}
-.comparison-help{margin-top:4px;color:var(--muted);font-size:12px}
-.comparison-detail{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr);
-  block-size:8.5rem;gap:8px;margin:8px 0 0;
-}
-.comparison-detail[aria-hidden=true]{visibility:hidden}
-.comparison-detail div{
-  display:grid;grid-template-rows:auto minmax(0,1fr);
-  padding:7px 9px;border:1px solid #65513b;border-radius:5px;font-size:13px;
-}
-.comparison-detail dt{margin-bottom:4px;font-weight:750;color:var(--gold)}
-.comparison-detail dd{
-  margin:0;overflow:auto;line-height:1.35;overflow-wrap:anywhere;white-space:pre-line;
-}
-.comparison-detail div:nth-child(2) dt{color:#ffb7b8}
-.comparison-detail div:nth-child(3) dt{color:#a5d9c5}
-@media(max-width:480px){
-  .comparison-detail{
-    grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr));
-    block-size:15rem;gap:4px;
-  }
-  .comparison-detail div{grid-template-columns:5.9em minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:4px}
-}
 .header-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .card-sidebar{
   position:fixed;inset:0 0 0 auto;margin:0;max-height:none;height:100dvh;
@@ -434,8 +409,8 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
       <label>직업<select id="hero-class"></select></label>
       <label>기본 비용<select id="mana"></select></label>
       <label>환경<select id="interaction-mode">
-        <option value="improved-1">개선 환경 1</option>
-        <option value="improved-2">개선 환경 2</option>
+        <option value="improved-1">개선 환경 1 (박스 이동)</option>
+        <option value="improved-2">개선 환경 2 (X 표시)</option>
         <option value="current">현재 환경</option>
       </select></label>
       <label class="timer-toggle"><input id="timer-enabled" type="checkbox" autocomplete="off">제한 시간 적용</label>
@@ -490,15 +465,6 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
       <span class="rope-fiber"></span><span class="rope-ember"></span>
     </div>
     </div>
-  </section>
-  <section class="comparison" aria-labelledby="comparison-title" hidden>
-    <h2 id="comparison-title">선택지 비교</h2>
-    <p class="comparison-help">마우스를 올리거나 한 번 터치하면 바뀔 문구를 볼 수 있어요. 클릭하거나 한 번 더 터치하면 선택돼요.</p>
-    <dl class="comparison-detail" aria-live="polite" aria-hidden="true">
-      <div><dt>들어올 문구</dt><dd></dd></div>
-      <div><dt>빠질 문구</dt><dd></dd></div>
-      <div><dt>유지·복원 문구</dt><dd></dd></div>
-    </dl>
   </section>
   <footer><p id="status" role="status" aria-live="polite"></p></footer>
   <section class="completed-section" aria-labelledby="completed-title">
@@ -1307,9 +1273,6 @@ const timerEnabled = document.querySelector('#timer-enabled');
 const interactionMode = document.querySelector('#interaction-mode');
 timerEnabled.checked = false;
 const touchDevice = matchMedia('(pointer: coarse)');
-const comparison = document.querySelector('.comparison');
-const comparisonDetail = comparison.querySelector('.comparison-detail');
-const [incomingText, outgoingText, retainedText] = comparisonDetail.querySelectorAll('dd');
 let comparedButton = null;
 interactionMode.value = 'improved-1';
 
@@ -1626,7 +1589,6 @@ function phase(next) {
   const choosing = next === 'select';
   const peeking = next === 'peek';
   selection.inert = !choosing;
-  comparison.hidden = !choosing || !isComparisonMode();
   if (!choosing) clearComparison();
   selection.hidden = !choosing && !peeking && next !== 'assembling';
   board.hidden = next !== 'board' && !peeking;
@@ -1740,7 +1702,6 @@ function updateReturnButtons() {
 }
 interactionMode.addEventListener('change', () => {
   clearComparison();
-  comparison.hidden = !isComparisonMode() || stage.dataset.phase !== 'select';
   updateReturnButtons();
 });
 for (const box of middle) {
@@ -1856,7 +1817,6 @@ function clearComparison() {
     delete box.dataset.comparison;
     delete box.dataset.returnPreview;
   }
-  comparisonDetail.setAttribute('aria-hidden', 'true');
 }
 
 function showComparison(button) {
@@ -1868,13 +1828,6 @@ function showComparison(button) {
   const row = Number(button.dataset.row);
   const otherRow = 1 - row;
   const replacingOtherRow = chosen?.row === otherRow;
-  const describes = (index, wording) => partLabel(index) + ' · ' + wording;
-  incomingText.textContent = describes(row, button.dataset.copy);
-  const currentWording = chosen?.row === row ? chosen.button.dataset.copy : original[row];
-  const removed = [describes(row, currentWording)];
-  if (replacingOtherRow) removed.push(describes(otherRow, chosen.button.dataset.copy));
-  outgoingText.textContent = removed.join('\n');
-  retainedText.textContent = describes(otherRow, original[otherRow]);
   middle[row].dataset.comparison = '빠짐';
   middle[otherRow].dataset.comparison = replacingOtherRow ? '복원' : '유지';
   if (chosen) {
@@ -1882,7 +1835,6 @@ function showComparison(button) {
       ? 'cross' : chosenSide();
   }
   button.classList.add('is-compared');
-  comparisonDetail.setAttribute('aria-hidden', 'false');
 }
 
 for (const button of picks) {
