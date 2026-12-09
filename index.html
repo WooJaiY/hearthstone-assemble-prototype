@@ -338,6 +338,14 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
   }
   .selection .mid[data-center-return="left"]:hover:not([data-return-preview])::before{left:100%}
   .selection .mid[data-center-return="right"]:hover:not([data-return-preview])::before{right:100%}
+  .selection .pick{--approach-distance:min(11%,18px);transition:translate .14s ease-out}
+  .selection [data-side="0"] .pick.approaches-center:hover{translate:var(--approach-distance) 0}
+  .selection [data-side="1"] .pick.approaches-center:hover{translate:calc(-1 * var(--approach-distance)) 0}
+  .selection .pick.approaches-center:hover::before{
+    content:"";position:absolute;inset-block:-1px;width:calc(var(--approach-distance) + 2px);
+  }
+  .selection [data-side="0"] .pick.approaches-center:hover::before{right:100%}
+  .selection [data-side="1"] .pick.approaches-center:hover::before{left:100%}
 }
 .selection .mid[data-return-preview="cross"]::before,
 .selection .mid[data-center-return="cross"]:hover::before{
@@ -1811,7 +1819,7 @@ function reset(focus = false) {
 }
 function clearComparison() {
   if (!comparedButton) return;
-  comparedButton.classList.remove('is-compared');
+  comparedButton.classList.remove('is-compared','approaches-center');
   comparedButton = null;
   for (const box of middle) {
     delete box.dataset.comparison;
@@ -1835,6 +1843,7 @@ function showComparison(button) {
       ? 'cross' : chosenSide();
   }
   button.classList.add('is-compared');
+  button.classList.toggle('approaches-center', interactionMode.value === 'improved-1');
 }
 
 for (const button of picks) {
