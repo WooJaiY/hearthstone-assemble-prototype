@@ -6,6 +6,7 @@
 <title>하스스톤 조합 프로토타입</title>
 <style>
 :root{color-scheme:dark;font-family:"Malgun Gothic",system-ui,sans-serif;background:#100e0d;color:#f5e6cc;--line:#a77e52;--gold:#ffd088;--muted:#d5c1a1}
+html{scrollbar-gutter:stable}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body,h1,h2,h3,p{margin:0}
@@ -324,7 +325,6 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
 .selection .mid:disabled{opacity:1}
 .selection .mid:enabled:is(:hover,:focus-visible){outline:2px solid #ffe5ae;outline-offset:2px}
 .selection .mid[data-comparison="빠짐"]{border-color:#ffadad}
-.selection .mid[data-comparison="빠짐"] .wording{text-decoration:line-through;text-decoration-color:#e65d67}
 .selection .mid:is([data-comparison="유지"],[data-comparison="복원"]){border-color:#93cbb4}
 .selection .mid[data-comparison]::after{
   content:attr(data-comparison);position:absolute;right:5px;top:4px;
@@ -346,15 +346,27 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
 .comparison{margin-top:10px;padding:10px 12px;border:1px solid #8b6948;border-radius:8px;background:#221c18}
 .comparison h2{font-size:14px;font-weight:700;letter-spacing:0}
 .comparison-help{margin-top:4px;color:var(--muted);font-size:12px}
-.comparison-detail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 0}
-.comparison-detail div{padding:7px 9px;border:1px solid #65513b;border-radius:5px;font-size:13px}
+.comparison-detail{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr);
+  block-size:8.5rem;gap:8px;margin:8px 0 0;
+}
+.comparison-detail[aria-hidden=true]{visibility:hidden}
+.comparison-detail div{
+  display:grid;grid-template-rows:auto minmax(0,1fr);
+  padding:7px 9px;border:1px solid #65513b;border-radius:5px;font-size:13px;
+}
 .comparison-detail dt{margin-bottom:4px;font-weight:750;color:var(--gold)}
-.comparison-detail dd{margin:0;line-height:1.35;overflow-wrap:anywhere;white-space:pre-line}
+.comparison-detail dd{
+  margin:0;overflow:auto;line-height:1.35;overflow-wrap:anywhere;white-space:pre-line;
+}
 .comparison-detail div:nth-child(2) dt{color:#ffb7b8}
 .comparison-detail div:nth-child(3) dt{color:#a5d9c5}
 @media(max-width:480px){
-  .comparison-detail{grid-template-columns:minmax(0,1fr);gap:4px}
-  .comparison-detail div{display:grid;grid-template-columns:5.9em minmax(0,1fr);gap:4px}
+  .comparison-detail{
+    grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr));
+    block-size:15rem;gap:4px;
+  }
+  .comparison-detail div{grid-template-columns:5.9em minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:4px}
 }
 .header-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .card-sidebar{
@@ -480,7 +492,7 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
   <section class="comparison" aria-labelledby="comparison-title" hidden>
     <h2 id="comparison-title">선택지 비교</h2>
     <p class="comparison-help">마우스를 올리거나 한 번 터치하면 바뀔 문구를 볼 수 있어요. 클릭하거나 한 번 더 터치하면 선택돼요.</p>
-    <dl class="comparison-detail" aria-live="polite" hidden>
+    <dl class="comparison-detail" aria-live="polite" aria-hidden="true">
       <div><dt>들어올 문구</dt><dd></dd></div>
       <div><dt>빠질 문구</dt><dd></dd></div>
       <div><dt>유지·복원 문구</dt><dd></dd></div>
@@ -1834,7 +1846,7 @@ function clearComparison() {
     delete box.dataset.comparison;
     delete box.dataset.returnPreview;
   }
-  comparisonDetail.hidden = true;
+  comparisonDetail.setAttribute('aria-hidden', 'true');
 }
 
 function showComparison(button) {
@@ -1861,7 +1873,7 @@ function showComparison(button) {
       ? 'cross' : ['left','right'][donorSide];
   }
   button.classList.add('is-compared');
-  comparisonDetail.hidden = false;
+  comparisonDetail.setAttribute('aria-hidden', 'false');
 }
 
 for (const button of picks) {
