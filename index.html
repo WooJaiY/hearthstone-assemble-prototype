@@ -331,9 +331,23 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
   color:#ffb7b8!important;font-size:.78em;font-weight:bold;
 }
 .selection .mid:is([data-comparison="유지"],[data-comparison="복원"])::after{color:#a5d9c5!important}
-.selection .mid.applied{transition:translate .14s ease-out}
-.selection .mid[data-return-preview="left"]{translate:calc(-1 * min(17%,24px)) 0;z-index:1}
-.selection .mid[data-return-preview="right"]{translate:min(17%,24px) 0;z-index:1}
+.selection .mid.applied{--return-distance:min(17%,24px);transition:translate .14s ease-out}
+.selection .mid[data-return-preview="left"]{translate:calc(-1 * var(--return-distance)) 0;z-index:1}
+.selection .mid[data-return-preview="right"]{translate:var(--return-distance) 0;z-index:1}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .selection .mid[data-center-return="left"]:hover:not([data-return-preview]){
+    translate:calc(-1 * var(--return-distance)) 0;z-index:1;
+  }
+  .selection .mid[data-center-return="right"]:hover:not([data-return-preview]){
+    translate:var(--return-distance) 0;z-index:1;
+  }
+  /* Keep the original pointer target active while the button shifts sideways. */
+  .selection .mid[data-center-return]:hover:not([data-return-preview])::before{
+    content:"";position:absolute;inset-block:-1px;width:calc(var(--return-distance) + 2px);
+  }
+  .selection .mid[data-center-return="left"]:hover:not([data-return-preview])::before{left:100%}
+  .selection .mid[data-center-return="right"]:hover:not([data-return-preview])::before{right:100%}
+}
 .selection .mid[data-return-preview="cross"]::before{
   content:"";position:absolute;inset:0;margin:auto;z-index:2;
   width:min(58%,48px);height:calc(100% - 4px);pointer-events:none;
@@ -433,8 +447,7 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
       <label>환경<select id="interaction-mode">
         <option value="improved-1">개선 환경 1</option>
         <option value="improved-2">개선 환경 2</option>
-        <option value="mobile">현재 모바일 환경</option>
-        <option value="pc">현재 PC 환경</option>
+        <option value="current">현재 환경</option>
       </select></label>
       <label class="timer-toggle"><input id="timer-enabled" type="checkbox" autocomplete="off">제한 시간 적용</label>
     </div>
@@ -1712,13 +1725,19 @@ new ResizeObserver(() => {
   }
 }).observe(selection);
 
+function chosenSide() {
+  return chosen.button.closest('[data-side]').dataset.side === '0' ? 'left' : 'right';
+}
+
 function updateReturnButtons() {
   for (const box of middle) {
-    const desktopControls = interactionMode.value === 'pc' ||
+    const desktopControls = interactionMode.value === 'current' ||
       (isComparisonMode() && !touchDevice.matches);
     const canReturn = desktopControls && stage.dataset.phase === 'select' &&
       box.classList.contains('applied') && !stage.classList.contains('moving');
     box.disabled = !canReturn;
+    if (canReturn && isComparisonMode()) box.dataset.centerReturn = chosenSide();
+    else delete box.dataset.centerReturn;
     if (canReturn) {
       box.title = '눌러서 원래 위치로 되돌리기';
       box.setAttribute('aria-label', box.textContent.trim() + ' 원래 위치로 되돌리기');
@@ -1868,9 +1887,8 @@ function showComparison(button) {
   middle[row].dataset.comparison = '빠짐';
   middle[otherRow].dataset.comparison = replacingOtherRow ? '복원' : '유지';
   if (chosen) {
-    const donorSide = chosen.button.closest('[data-side]').dataset.side;
     middle[chosen.row].dataset.returnPreview = interactionMode.value === 'improved-2'
-      ? 'cross' : ['left','right'][donorSide];
+      ? 'cross' : chosenSide();
   }
   button.classList.add('is-compared');
   comparisonDetail.setAttribute('aria-hidden', 'false');
