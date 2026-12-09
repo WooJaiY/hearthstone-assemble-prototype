@@ -342,13 +342,14 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
     translate:var(--return-distance) 0;z-index:1;
   }
   /* Keep the original pointer target active while the button shifts sideways. */
-  .selection .mid[data-center-return]:hover:not([data-return-preview])::before{
+  .selection .mid:is([data-center-return="left"],[data-center-return="right"]):hover:not([data-return-preview])::before{
     content:"";position:absolute;inset-block:-1px;width:calc(var(--return-distance) + 2px);
   }
   .selection .mid[data-center-return="left"]:hover:not([data-return-preview])::before{left:100%}
   .selection .mid[data-center-return="right"]:hover:not([data-return-preview])::before{right:100%}
 }
-.selection .mid[data-return-preview="cross"]::before{
+.selection .mid[data-return-preview="cross"]::before,
+.selection .mid[data-center-return="cross"]:hover::before{
   content:"";position:absolute;inset:0;margin:auto;z-index:2;
   width:min(58%,48px);height:calc(100% - 4px);pointer-events:none;
   background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M15 15l34 34m0-34L15 49' fill='none' stroke='%23490412' stroke-width='13' stroke-linecap='round'/%3E%3Cpath d='M15 15l34 34m0-34L15 49' fill='none' stroke='%23ff454e' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -1736,7 +1737,9 @@ function updateReturnButtons() {
     const canReturn = desktopControls && stage.dataset.phase === 'select' &&
       box.classList.contains('applied') && !stage.classList.contains('moving');
     box.disabled = !canReturn;
-    if (canReturn && isComparisonMode()) box.dataset.centerReturn = chosenSide();
+    if (canReturn && isComparisonMode()) {
+      box.dataset.centerReturn = interactionMode.value === 'improved-2' ? 'cross' : chosenSide();
+    }
     else delete box.dataset.centerReturn;
     if (canReturn) {
       box.title = '눌러서 원래 위치로 되돌리기';
