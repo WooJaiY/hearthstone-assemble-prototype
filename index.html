@@ -404,6 +404,24 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
   position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
 }
 .completed-cards .slot.mid:not(.applied){background:#f6e6c3ce}
+.show-outcomes .cards{display:none}
+.outcomes{width:min(97%,980px);margin:10px auto 0}
+.outcomes strong{display:block;color:#fff1cb;text-shadow:0 2px 4px #000;font-size:14px;margin-bottom:9px}
+.result-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,1vw,12px)}
+.outcome{position:relative;display:grid;grid-template-rows:auto minmax(4em,auto) minmax(5em,1fr);gap:4px;padding:6px;min-width:0;min-height:clamp(200px,25vw,284px);border:2px solid #967953;border-radius:13px;background:linear-gradient(#453251,#21182f);box-shadow:0 3px 8px #130c20aa;color:#fff0ce;font-size:clamp(11px,1.45vw,15px);line-height:1.3;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.outcome b{font-size:.9em;padding:2px}
+.outcome img{display:block;width:92%;height:clamp(50px,8vw,90px);object-fit:cover;object-position:center 30%;margin:0 auto 7px;border:2px solid #cca86d;border-radius:50% 50% 8px 8px}
+@media(max-width:600px){
+  .result-grid{gap:4px}
+  .outcome{padding:2px;border-width:1px;border-radius:7px}
+  .outcome span{padding:2px;word-break:normal}
+  .outcome img{height:42px}
+}
+.outcome span{display:grid;place-items:center;background:#30283d;color:#f1e7fa;border-radius:6px;padding:4px}
+.outcome .changed{background:linear-gradient(#ffedbc,#eac584);color:#392007;font-weight:800}
+.outcome:enabled:is(:hover,:focus-visible){border-color:#8dfbb9;box-shadow:0 0 10px #72ffa4}
+.outcome[aria-pressed=true]{outline:2px solid #ffde64;outline-offset:0;box-shadow:0 0 14px #ffbd32}
+.outcome[aria-pressed=true] b::before{content:"✓ ";color:#ffde64}
 </style>
 </head>
 <body>
@@ -419,6 +437,7 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
       <label>환경<select id="interaction-mode">
         <option value="improved-1">개선 환경 1 (박스 이동)</option>
         <option value="improved-2">개선 환경 2 (X 표시)</option>
+        <option value="improved-3">개선 환경 3 (4가지 조합 비교)</option>
         <option value="current">현재 환경</option>
       </select></label>
       <label class="timer-toggle"><input id="timer-enabled" type="checkbox" autocomplete="off">제한 시간 적용</label>
@@ -459,6 +478,7 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
   <div class="unit-slots"><button class="slot pick" data-row="0" type="button"><span class="slot-label">상단 문구</span><span class="wording"></span></button><button class="slot pick" data-row="1" type="button"><span class="slot-label">하단 문구</span><span class="wording"></span></button></div>
 </article>
 </div>
+      <div class="outcomes" hidden><strong></strong><div class="result-grid"></div></div>
     </div>
     <div class="board" hidden>
       <button type="button" class="primary start-assembly">조합 시작</button>
@@ -1708,9 +1728,47 @@ function updateReturnButtons() {
     }
   }
 }
+const outcomes = selection.querySelector('.outcomes');
+const isOutcomesMode = () => interactionMode.value === 'improved-3';
+const promptText = () => isOutcomesMode() ? '원하는 조합 결과를 선택하세요.' : '양옆 카드에서 가져올 문구 하나를 선택하세요.';
+const firstOption = () => selection.querySelector(isOutcomesMode() ? '.outcome:enabled' : '.pick:enabled');
+const variants = picks.map(button=>{
+  const row = Number(button.dataset.row);
+  const side = Number(button.closest('[data-side]').dataset.side);
+  const option = document.createElement('button');
+  option.type = 'button';
+  option.className = 'outcome';
+  option.innerHTML = '<b></b><span></span><span></span>';
+  option.children[row+1].className = 'changed';
+  option.addEventListener('click',()=>choose(button,row));
+  outcomes.querySelector('.result-grid').append(option);
+  return {button,row,side,option};
+});
+function renderOutcomes(){
+  const active = isOutcomesMode() && !!central;
+  selection.classList.toggle('show-outcomes',active);
+  outcomes.hidden = !active;
+  selection.querySelector('h2').textContent = active ? '조합 결과 1개 선택' : '교체할 내용 1개 선택';
+  if (!active) return;
+  outcomes.querySelector('strong').textContent = central.name + ' · 비용 ' + central.cost + ' · 공격력 ' + central.atk + ' / 생명력 ' + central.hp;
+  for(const {button,row,side,option} of variants){
+    option.disabled = button.disabled;
+    option.setAttribute('aria-pressed',String(chosen?.button === button));
+    option.children[0].textContent = (side ? '오른쪽' : '왼쪽') + (row ? ' · 하단 교체' : ' · 상단 교체') + (button.disabled ? ' (불가)' : '');
+    const portrait = presented[side].querySelector('img').cloneNode();
+    portrait.alt = '';
+    portrait.onerror = () => portrait.hidden = true;
+    option.children[0].prepend(portrait);
+    original.forEach((text,i)=>option.children[i+1].textContent = i===row ? button.dataset.copy : text);
+  }
+}
 interactionMode.addEventListener('change', () => {
   clearComparison();
-  updateReturnButtons();
+  if (['select','peek'].includes(stage.dataset.phase)) {
+    stopMotion();
+    showSelection(true);
+    if(stage.dataset.phase==='select') status.textContent = chosen ? '선택한 조합을 유지했어요.' : promptText();
+  }
 });
 for (const box of middle) {
   box.addEventListener('click', async () => {
@@ -1740,7 +1798,8 @@ function showSelection(showPreview) {
   }
   center.classList.toggle('has-choice', showPreview && !!chosen);
   updateReturnButtons();
-  if (central) fitEffectPanels(cardsPanel);
+  renderOutcomes();
+  if (central && !isOutcomesMode()) fitEffectPanels(cardsPanel);
   confirm.disabled = !chosen || stage.classList.contains('moving');
 }
 function sparks(x, y, count, radius) {
@@ -1784,7 +1843,7 @@ async function choose(button, row) {
   const outgoing = previous ? coordinates(middle[previous.row]) : null;
   const from = coordinates(button);
   chosen = cancelling ? null : {button,row};
-  if (reducedMotion.matches) {
+  if (reducedMotion.matches || isOutcomesMode()) {
     showSelection(true);
     status.textContent = cancelling ? '선택을 취소했어요.' : '선택한 문구를 적용했어요.';
     return;
@@ -1814,8 +1873,8 @@ function reset(focus = false) {
   chosen = null;
   phase('select');
   showSelection(false);
-  status.textContent = '양옆 카드에서 가져올 문구 하나를 선택하세요.';
-  if (focus) (picks.find(button=>!button.disabled && central) || costPicker).focus();
+  status.textContent = promptText();
+  if (focus) (central && firstOption() || costPicker).focus();
 }
 function clearComparison() {
   if (!comparedButton) return;
@@ -1896,7 +1955,7 @@ function assemble(automatic = false) {
   for (const picker of [centerPicker,...donorPickers,randomBase,roll]) picker.disabled = true;
   if (catalog.open) renderCatalog();
   status.textContent = '카드를 조합하고 있어요.';
-  const wait = reducedMotion.matches || !wasVisible ? 0 : 420;
+  const wait = reducedMotion.matches || isOutcomesMode() || !wasVisible ? 0 : 420;
   if (wait) {
     const box = coordinates(center);
     const node = effect('flare',box.x+box.w/2,box.y+box.h/2);
@@ -1933,8 +1992,8 @@ function addCompletedCard({card,row,wording}) {
 }
 function showAssembly() {
   phase('select');
-  (picks.find(button => !button.disabled) || hide).focus({preventScroll:true});
-  status.textContent = chosen ? '선택했던 문구를 확인할 수 있어요.' : '양옆 카드에서 가져올 문구 하나를 선택하세요.';
+  (firstOption() || hide).focus({preventScroll:true});
+  status.textContent = chosen ? '선택했던 문구를 확인할 수 있어요.' : promptText();
 }
 function peekAtBoard() {
   stopMotion();
