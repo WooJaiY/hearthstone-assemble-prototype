@@ -407,8 +407,8 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
 .show-outcomes .cards{display:none}
 .outcomes{width:min(97%,980px);margin:10px auto 0}
 .outcomes strong{display:block;color:#fff1cb;text-shadow:0 2px 4px #000;font-size:14px;margin-bottom:9px}
-.result-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,1vw,12px)}
-.outcome{position:relative;display:grid;grid-template-rows:auto minmax(4em,auto) minmax(5em,1fr);gap:4px;padding:6px;min-width:0;min-height:clamp(200px,25vw,284px);border:2px solid #967953;border-radius:13px;background:linear-gradient(#453251,#21182f);box-shadow:0 3px 8px #130c20aa;color:#fff0ce;font-size:clamp(11px,1.45vw,15px);line-height:1.3;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.result-grid{display:grid;grid-template-rows:auto 1fr;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,1vw,12px)}
+.outcome{position:relative;display:grid;grid-row:1 / 3;grid-template-rows:subgrid;gap:4px;padding:6px;min-width:0;min-height:clamp(200px,25vw,284px);border:2px solid #967953;border-radius:13px;background:linear-gradient(#453251,#21182f);box-shadow:0 3px 8px #130c20aa;color:#fff0ce;font-size:clamp(11px,1.45vw,15px);line-height:1.3;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 .outcome b{font-size:.9em;padding:2px}
 .outcome img{display:block;width:92%;height:clamp(50px,8vw,90px);object-fit:cover;object-position:center 30%;margin:0 auto 7px;border:2px solid #cca86d;border-radius:50% 50% 8px 8px}
 @media(max-width:600px){
@@ -417,6 +417,7 @@ td button{border:0;padding:0;background:none;text-align:left;text-decoration:und
   .outcome span{padding:2px;word-break:normal}
   .outcome img{height:42px}
 }
+.outcome .effects{display:grid;grid-template-rows:1fr 1fr;gap:4px;padding:0;background:none;place-items:stretch}
 .outcome span{display:grid;place-items:center;background:#30283d;color:#f1e7fa;border-radius:6px;padding:4px}
 .outcome .changed{background:linear-gradient(#ffedbc,#eac584);color:#392007;font-weight:800}
 .outcome:enabled:is(:hover,:focus-visible){border-color:#8dfbb9;box-shadow:0 0 10px #72ffa4}
@@ -1738,8 +1739,8 @@ const variants = picks.map(button=>{
   const option = document.createElement('button');
   option.type = 'button';
   option.className = 'outcome';
-  option.innerHTML = '<b></b><span></span><span></span>';
-  option.children[row+1].className = 'changed';
+  option.innerHTML = '<b></b><span class="effects"><span></span><span></span></span>';
+  option.lastElementChild.children[row].className = 'changed';
   option.addEventListener('click',()=>choose(button,row));
   outcomes.querySelector('.result-grid').append(option);
   return {button,row,side,option};
@@ -1759,7 +1760,7 @@ function renderOutcomes(){
     portrait.alt = '';
     portrait.onerror = () => portrait.hidden = true;
     option.children[0].prepend(portrait);
-    original.forEach((text,i)=>option.children[i+1].textContent = i===row ? button.dataset.copy : text);
+    original.forEach((text,i)=>option.lastElementChild.children[i].textContent = i===row ? button.dataset.copy : text);
   }
 }
 interactionMode.addEventListener('change', () => {
