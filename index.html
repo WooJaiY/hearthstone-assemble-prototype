@@ -326,7 +326,7 @@ footer{min-height:34px;padding:8px 0 0;font-size:13px;color:var(--muted)}
         <span class="avatar" aria-hidden="true">✦<small>26</small></span>
         <div class="battle-row" aria-hidden="true"><i>✧</i><i>☾</i></div>
         <div class="battle-row ours">
-          <i aria-hidden="true">✥</i>
+          <button type="button" class="ally-assemble" aria-label="클로버 하수인으로 조합 시작">✥</button>
         </div>
         <span class="avatar ours" aria-hidden="true">◆<small>19</small></span>
       </div>
@@ -1013,6 +1013,8 @@ function startAssembly(){
   }
   reset();
 }
+const clover = stage.querySelector('.ally-assemble');
+clover.addEventListener('click',startAssembly);
 startButton.addEventListener('click',startAssembly);
 const motion = new Map();
 let chosen = null;
@@ -1023,6 +1025,7 @@ function phase(next){
   selection.inert = next !== 'select';
   selection.hidden = next === 'board';
   board.hidden = next !== 'board';
+  clover.disabled = board.hidden;
   assemblyControls.hidden = next !== 'select';
   confirm.disabled = next !== 'select' || !chosen;
   updateReturnButtons();
