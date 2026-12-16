@@ -265,7 +265,7 @@ footer{min-height:34px;padding:8px 0 0;font-size:13px;color:var(--muted)}
 .selection .mid:enabled:is(:hover,:focus-visible){outline:2px solid #ffe5ae;outline-offset:2px}
 .selection .mid[data-comparison="빠짐"]{border-color:#ffadad}
 .selection .mid:is([data-comparison="유지"],[data-comparison="복원"]){border-color:#93cbb4}
-.selection .mid.applied{--return-distance:min(17%,24px);transition:translate .14s ease-out}
+.selection .mid.applied{--return-distance:20px;transition:translate .14s ease-out}
 .selection .mid[data-return-preview="left"]{translate:calc(-1 * var(--return-distance)) 0;z-index:1}
 .selection .mid[data-return-preview="right"]{translate:var(--return-distance) 0;z-index:1}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
@@ -281,7 +281,7 @@ footer{min-height:34px;padding:8px 0 0;font-size:13px;color:var(--muted)}
   }
   .selection .mid[data-center-return="left"]:hover:not([data-return-preview])::before{left:100%}
   .selection .mid[data-center-return="right"]:hover:not([data-return-preview])::before{right:100%}
-  .selection .pick{--approach-distance:min(11%,18px);transition:translate .14s ease-out}
+  .selection .pick{--approach-distance:20px;transition:translate .14s ease-out}
   .selection [data-side="0"] .pick.approaches-center:hover{translate:var(--approach-distance) 0}
   .selection [data-side="1"] .pick.approaches-center:hover{translate:calc(-1 * var(--approach-distance)) 0}
   .selection .pick.approaches-center:hover::before{
